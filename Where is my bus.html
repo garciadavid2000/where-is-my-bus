@@ -1,0 +1,1040 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Where Is My Bus</title>
+    
+    <!-- FAST LOAD OPTIMIZATION: Preconnect to CDNs -->
+    <link rel="preconnect" href="https://cdn.tailwindcss.com">
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com">
+
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#D9232D">
+    <meta name="apple-mobile-web-app-title" content="WhereIsMyBus">
+    
+    <!-- Crash Handler -->
+    <script>
+        window.onerror = function(msg, url, line) {
+            console.error("App Error: " + msg + " on line " + line);
+        };
+    </script>
+
+    <!-- Embedded Manifest for PWA -->
+    <link rel="manifest" href="data:application/manifest+json;base64,eyJuYW1lIjoiV2hlcmUgSXMgTXkgQnVzIiwic2hvcnRfbmFtZSI6IldoZXJlSXNNeUJ1cyIsInN0YXJ0X3VybCI6Ii4vIiwiZGlzcGxheSI6InN0YW5kYWxvbmUiLCJiYWNrZ3JvdW5kX2NvbG9yIjoiI2ZmZmZmZiIsInRoZW1lX2NvbG9yIjoiI0Q5MjMyRCIsImljb25zIjpbeyJzcmMiOiJodHRwczovL2Nkbi1pY29ucy1wbmcuZmxhdGljb24uY29tLzUxMi8zNDQ4LzM0NDgzMzkucG5nIiwic2l6ZXMiOiI1MTJ4NTEyIiwidHlwZSI6ImltYWdlL3BuZyJ9XX0=">
+
+    <!-- Icons & Fonts -->
+    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512' style='background:%23D9232D; padding: 20px;'%3E%3Cpath fill='white' d='M48 32C48 14.3 62.3 0 80 0L432 0c17.7 0 32 14.3 32 32l0 352c0 17.7-14.3 32-32 32l-32 0 0 64c0 17.7-14.3 32-32 32l-32 0c-17.7 0-32-14.3-32-32l0-64-192 0 0 64c0 17.7-14.3 32-32 32l-32 0c-17.7 0-32-14.3-32-32L48 32zM416 128L96 128l0 128 320 0 0-128z'/%3E%3C/svg%3E">
+    <link rel="icon" type="image/png" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cpath fill='%23D9232D' d='M48 32C48 14.3 62.3 0 80 0L432 0c17.7 0 32 14.3 32 32l0 352c0 17.7-14.3 32-32 32l-32 0 0 64c0 17.7-14.3 32-32 32l-32 0c-17.7 0-32-14.3-32-32l0-64-192 0 0 64c0 17.7-14.3 32-32 32l-32 0c-17.7 0-32-14.3-32-32L48 32z'/%3E%3C/svg%3E">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: { gray: { 750: '#2d3748', 850: '#1a202c', 950: '#111827' } },
+                    screens: { 'xs': '375px' }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* App Polish & Mobile Optimization */
+        * { -webkit-tap-highlight-color: transparent; }
+        html, body { 
+            height: 100%; 
+            overscroll-behavior: none; 
+            /* Ensures smooth transition for dark mode */
+            transition: background-color 0.3s, color 0.3s; 
+        }
+        .safe-area-inset-bottom {
+            padding-bottom: constant(safe-area-inset-bottom);
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+        .ttc-red { background-color: #D9232D; }
+        .dark .ttc-red { background-color: #991b1b; }
+        
+        .loader {
+            border: 3px solid #e5e7eb;
+            border-top: 3px solid #D9232D;
+            border-radius: 50%;
+            width: 20px; height: 20px;
+            animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        
+        @keyframes slideUp {
+            from { transform: translateY(100%); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .slide-in { animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        
+        .timer-bar { animation: progress 30s linear infinite; }
+        @keyframes progress { from { width: 100%; } to { width: 0%; } }
+
+        /* Utilities */
+        ::-webkit-scrollbar { width: 0px; background: transparent; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        
+        /* Z-Index Fixes */
+        .z-modal-backdrop { z-index: 9998; }
+        .z-modal-content { z-index: 9999; }
+        .z-toast { z-index: 10000; }
+        
+        /* Alert Bell Glow Animation */
+        .alert-active {
+            color: #fcd34d; /* yellow-300 */
+            animation: pulse-yellow 2s infinite;
+        }
+        @keyframes pulse-yellow {
+            0%, 100% { text-shadow: 0 0 5px rgba(252, 211, 77, 0.5); }
+            50% { text-shadow: 0 0 15px rgba(252, 211, 77, 0.8); }
+        }
+        
+        /* Mobile Input Text Size Fix (Prevents Zoom on iOS) */
+        input, select { font-size: 16px !important; }
+    </style>
+</head>
+<body class="bg-gray-100 dark:bg-gray-900 font-sans safe-area-inset-bottom transition-colors duration-300 flex flex-col h-full relative overflow-hidden">
+
+    <!-- Global Error Toast -->
+    <div id="globalErrorToast" class="hidden fixed top-0 left-0 right-0 bg-red-600 text-white text-center text-xs py-2 z-toast px-4 font-medium shadow-md">
+        <span id="globalErrorMsg">An error occurred</span>
+        <button onclick="this.parentElement.style.display='none'" class="ml-2 underline">Dismiss</button>
+    </div>
+
+    <!-- Header (Fixed Top) -->
+    <header class="ttc-red text-white p-3 shadow-md sticky top-0 z-40 flex justify-between items-center flex-shrink-0">
+        <div class="flex items-center gap-2 cursor-pointer active:opacity-70 transition-opacity" onclick="window.location.reload()">
+            <i class="fas fa-bus text-xl"></i>
+            <div>
+                <h1 class="text-base font-bold tracking-tight leading-none">Where Is My Bus</h1>
+                <p class="text-[10px] opacity-80 leading-none">Live Tracker</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-2 sm:gap-4">
+            <!-- Alert Bell -->
+            <button id="alertBtn" onclick="toggleAlerts()" class="flex flex-col items-center group opacity-80 hover:opacity-100 transition min-w-[30px] active:scale-95">
+                <div class="relative w-6 h-6 flex items-center justify-center">
+                    <i class="fas fa-bell text-lg transition-transform" id="bellIcon"></i>
+                    <span id="alertBadge" class="absolute top-0 right-0 w-2.5 h-2.5 bg-red-500 border-2 border-red-800 rounded-full hidden"></span>
+                </div>
+                <span class="text-[9px] font-medium mt-0.5">Alerts</span>
+            </button>
+
+            <!-- Dark Mode -->
+            <button onclick="toggleDarkMode()" class="flex flex-col items-center group opacity-80 hover:opacity-100 transition min-w-[30px] active:scale-95">
+                <div class="w-6 h-6 flex items-center justify-center">
+                    <i id="themeIcon" class="fas fa-moon text-lg transition-transform"></i>
+                </div>
+                <span id="themeLabel" class="text-[9px] font-medium mt-0.5">Light</span>
+            </button>
+            
+            <!-- Refresh -->
+            <div class="flex flex-col items-center min-w-[30px]">
+                <button onclick="manualRefresh()" class="w-8 h-8 flex items-center justify-center bg-white text-red-700 dark:bg-gray-800 dark:text-white rounded-full shadow-sm active:scale-90 transition">
+                    <i class="fas fa-sync-alt text-xs" id="refreshIcon"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content (Scrollable) -->
+    <main class="flex-grow overflow-y-auto p-4 w-full max-w-md mx-auto relative z-10 pb-24">
+        
+        <!-- Favorites -->
+        <div id="favoritesContainer" class="mb-4 hidden slide-in">
+            <div class="flex items-center justify-between mb-2 px-1">
+                <h2 class="text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">Favorites</h2>
+            </div>
+            <div id="favoritesList" class="flex gap-2 overflow-x-auto no-scrollbar py-1 px-1"></div>
+        </div>
+
+        <!-- Selection Panel -->
+        <div id="selectionCard" class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 p-4 mb-4 space-y-4 transition-all duration-300">
+            
+            <!-- Route Search -->
+            <div id="routeContainer" class="relative z-30">
+                <label class="block text-xs font-bold text-gray-400 uppercase tracking-wide mb-1.5 ml-1">Route</label>
+                <div class="relative">
+                    <div class="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none">
+                        <i class="fas fa-bus text-gray-400 text-sm"></i>
+                    </div>
+                    <input type="text" id="routeFilter" placeholder="Search (e.g. 504, King)..." 
+                           class="w-full pl-10 pr-10 py-3.5 bg-gray-50 dark:bg-gray-700 dark:text-white border border-gray-200 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-red-500 outline-none shadow-sm transition-all" 
+                           readonly onfocus="this.removeAttribute('readonly');" enterkeyhint="search">
+                    <button id="clearRouteBtn" class="absolute inset-y-0 right-0 flex items-center px-3 text-gray-400 hidden active:scale-90" onclick="clearRouteSearch()">
+                        <i class="fas fa-times-circle"></i>
+                    </button>
+                </div>
+                <!-- z-50 to ensure it's above everything -->
+                <div id="routeList" class="hidden mt-2 max-h-[40vh] overflow-y-auto border border-gray-200 dark:border-gray-700 rounded-xl bg-white dark:bg-gray-800 divide-y divide-gray-100 dark:divide-gray-700 shadow-xl absolute w-full z-50"></div>
+            </div>
+
+            <!-- Direction -->
+            <div id="directionContainer" class="hidden slide-in z-20 relative">
+                <label class="block text-xs font-bold text-gray-400 uppercase tracking-wide mb-1.5 ml-1">Direction</label>
+                <div class="relative">
+                    <select id="directionSelect" class="w-full bg-gray-50 dark:bg-gray-700 dark:text-white dark:border-gray-600 border border-gray-200 text-gray-900 rounded-xl focus:ring-2 focus:ring-red-500 focus:border-red-500 block p-3.5 appearance-none active:bg-gray-100 outline-none">
+                        <option value="">Select Direction</option>
+                    </select>
+                    <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-gray-500">
+                        <i class="fas fa-chevron-down text-xs"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Stop Search -->
+            <div id="stopContainer" class="hidden slide-in relative z-10">
+                <label class="block text-xs font-bold text-gray-400 uppercase tracking-wide mb-1.5 ml-1">Stop</label>
+                <div class="relative">
+                    <div class="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none">
+                        <i class="fas fa-map-pin text-gray-400 text-sm"></i>
+                    </div>
+                    <input type="text" id="stopFilter" placeholder="Search stops..." 
+                           class="w-full pl-10 pr-10 py-3.5 bg-gray-50 dark:bg-gray-700 dark:text-white border border-gray-200 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-red-500 outline-none shadow-sm transition-all" 
+                           readonly onfocus="this.removeAttribute('readonly');" enterkeyhint="search">
+                    <button id="clearStopBtn" class="absolute inset-y-0 right-0 flex items-center px-3 text-gray-400 hidden active:scale-90" onclick="clearStopSearch()">
+                        <i class="fas fa-times-circle"></i>
+                    </button>
+                </div>
+                <!-- z-50 to ensure it's above everything -->
+                <div id="stopList" class="hidden mt-2 max-h-[40vh] overflow-y-auto border border-gray-200 dark:border-gray-700 rounded-xl bg-white dark:bg-gray-800 divide-y divide-gray-100 dark:divide-gray-700 shadow-xl absolute w-full z-50"></div>
+            </div>
+
+            <!-- Loading -->
+            <div id="loadingText" class="hidden flex items-center justify-center py-3 text-sm text-blue-600 dark:text-blue-400 font-medium bg-blue-50 dark:bg-blue-900/20 rounded-lg animate-pulse">
+                <div class="loader mr-2.5"></div>
+                <span id="loadingMessage">Connecting...</span>
+            </div>
+        </div>
+
+        <!-- Alerts Container (Clickable) -->
+        <div id="alertsContainer" class="hidden slide-in mb-4 cursor-pointer active:scale-[0.98] transition" onclick="toggleAlerts()">
+            <div class="bg-yellow-50 dark:bg-yellow-900/30 border-l-4 border-yellow-400 p-4 rounded-r-xl shadow-sm">
+                <div class="flex justify-between">
+                    <div class="flex items-start">
+                        <div class="flex-shrink-0 mt-0.5">
+                            <i class="fas fa-exclamation-triangle text-yellow-400 animate-pulse"></i>
+                        </div>
+                        <div class="ml-3">
+                            <p class="text-xs font-bold text-yellow-800 dark:text-yellow-200 uppercase tracking-wide">Service Update</p>
+                            <p id="alertText" class="text-sm text-yellow-700 dark:text-yellow-300 mt-1 leading-snug pr-2">Delay on route.</p>
+                        </div>
+                    </div>
+                    <div class="text-yellow-400 self-center">
+                        <i class="fas fa-chevron-right"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Predictions -->
+        <div id="predictionsArea" class="transition-all duration-300">
+            <div id="stopHeader" class="hidden mb-3 slide-in bg-white dark:bg-gray-800 p-4 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700">
+                <div class="flex justify-between items-start">
+                    <div class="flex-1 pr-2">
+                        <h2 id="currentStopTitle" class="text-lg font-bold text-gray-800 dark:text-white leading-tight">Stop Name</h2>
+                        <div class="flex items-center gap-2 mt-1">
+                            <span id="currentStopId" class="text-xs bg-gray-100 dark:bg-gray-700 text-gray-500 dark:text-gray-400 px-1.5 py-0.5 rounded font-mono">#00000</span>
+                        </div>
+                    </div>
+                    <div class="flex gap-2 flex-shrink-0">
+                        <a id="mapLink" href="#" target="_blank" class="w-9 h-9 flex items-center justify-center bg-blue-50 dark:bg-blue-900/30 rounded-full text-blue-600 dark:text-blue-400 active:scale-90 transition">
+                            <i class="fas fa-map-marked-alt"></i>
+                        </a>
+                        <button id="favButton" onclick="toggleCurrentFavorite()" class="w-9 h-9 flex items-center justify-center bg-gray-50 dark:bg-gray-700 rounded-full text-gray-400 dark:text-gray-500 hover:text-red-500 active:scale-90 transition">
+                            <i class="fas fa-heart"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="flex items-center justify-between mt-4 pt-3 border-t border-gray-100 dark:border-gray-700">
+                    <span class="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Sort By</span>
+                    <div class="bg-gray-100 dark:bg-gray-900 rounded-lg p-1 flex text-[10px] font-bold">
+                        <button id="sortTime" onclick="setSort('time')" class="px-3 py-1.5 rounded-md bg-white dark:bg-gray-600 text-gray-800 dark:text-white shadow-sm transition-all">Time</button>
+                        <button id="sortRoute" onclick="setSort('route')" class="px-3 py-1.5 rounded-md text-gray-500 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-800 transition-all">Route</button>
+                    </div>
+                </div>
+                <div class="h-1 w-full bg-gray-100 dark:bg-gray-900 rounded-full mt-3 overflow-hidden">
+                    <div id="timerBar" class="h-full bg-red-500 w-full"></div>
+                </div>
+            </div>
+
+            <div id="emptyState" class="text-center py-16 text-gray-300 dark:text-gray-600">
+                <i class="fas fa-map-signs text-6xl mb-4 opacity-20"></i>
+                <p class="text-sm font-medium">Select a route to begin</p>
+            </div>
+
+            <div id="errorState" class="hidden bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 px-4 py-4 rounded-xl relative text-sm mb-4 shadow-sm slide-in" role="alert">
+                <div class="flex items-center">
+                    <i class="fas fa-wifi mr-3 text-xl"></i>
+                    <div>
+                        <strong class="font-bold block">Connection Issue</strong>
+                        <span id="errorMessage">Unable to reach TTC servers.</span>
+                    </div>
+                </div>
+                <button onclick="manualRefresh()" class="mt-2 text-xs font-bold underline active:scale-95">Try Again</button>
+            </div>
+
+            <div id="resultsList" class="space-y-3 pb-safe-bottom"></div>
+        </div>
+    </main>
+
+    <!-- Service Alerts Modal (Fixed Z-Index) -->
+    <div id="alertBackdrop" class="fixed inset-0 bg-black/60 z-modal-backdrop hidden transition-opacity duration-300" onclick="toggleAlerts()"></div>
+    <div id="alertSheet" class="fixed bottom-0 left-0 right-0 bg-white dark:bg-gray-800 rounded-t-3xl shadow-2xl z-modal-content transform translate-y-full transition-transform duration-300 flex flex-col max-h-[80vh]">
+        <div class="w-full flex justify-center pt-3 pb-1" onclick="toggleAlerts()">
+            <div class="w-12 h-1.5 bg-gray-200 dark:bg-gray-700 rounded-full"></div>
+        </div>
+        <div class="px-6 py-4 border-b border-gray-100 dark:border-gray-700 flex justify-between items-center">
+            <h2 class="text-xl font-bold text-gray-900 dark:text-white">Service Alerts</h2>
+            <button onclick="toggleAlerts()" class="w-8 h-8 flex items-center justify-center bg-gray-100 dark:bg-gray-700 rounded-full text-gray-500 dark:text-gray-300 active:scale-95">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div id="alertContent" class="p-6 overflow-y-auto">
+            <div class="text-center text-gray-400 py-8">
+                <i class="fas fa-check-circle text-4xl mb-3 text-green-400 opacity-50"></i>
+                <p>No active alerts for this route.</p>
+            </div>
+        </div>
+        <!-- System Wide Link (Functional Anchor Tag) -->
+        <div class="p-4 border-t border-gray-100 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50 pb-safe-bottom">
+            <a href="https://www.ttc.ca/service-advisories" target="_blank" rel="noopener noreferrer" class="flex items-center justify-center w-full py-3 bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-xl text-sm font-bold text-gray-700 dark:text-white shadow-sm active:scale-95 transition">
+                <i class="fas fa-exclamation-circle mr-2 text-red-500"></i> View All TTC Alerts
+            </a>
+        </div>
+    </div>
+
+    <script>
+        // --- CONFIGURATION ---
+        const AGENCY = 'ttc';
+        const BASE_API = 'http://webservices.nextbus.com/service/publicJSONFeed';
+        const PROXIES = ['https://corsproxy.io/?', 'https://api.allorigins.win/raw?url=', 'https://api.codetabs.com/v1/proxy?quest='];
+
+        // OPTIMIZATION: Compressed Route List (Saves bytes and parsing time)
+        const COMPRESSED_ROUTES = [
+            "7:Bathurst","8:Broadview","9:Bellamy","10:Van Horne","11:Bayview","12:Kingston Rd","13:Avenue Rd","14:Glencairn","15:Evans","16:McCowan","17:Birchmount","19:Bay","20:Cliffside","21:Brimley","22:Coxwell","23:Dawes","24:Victoria Park","25:Don Mills","26:Dupont","28:Bayview South","29:Dufferin","30:High Park North","31:Greenwood","32:Eglinton West","33:Forest Hill","34:Eglinton East","35:Jane","36:Finch West","37:Islington","38:Highland Creek","39:Finch East","40:Junction-Dundas West","41:Keele","42:Cummer","43:Kennedy","44:Kipling South","45:Kipling","46:Martin Grove","47:Lansdowne","48:Rathburn","49:Bloor West","50:Burnhamthorpe","51:Leslie","52:Lawrence West","53:Steeles East","54:Lawrence East","55:Warren Park","56:Leaside","57:Midland","59:Maple Leaf","60:Steeles West","61:Avenue Rd North","62:Mortimer","63:Ossington","64:Main","65:Parliament","66:Prince Edward","67:Pharmacy","68:Warden","69:Warden South","70:O'Connor","71:Runnymede","72:Pape","73:Royal York","74:Mount Pleasant","75:Sherbourne","76:Royal York South","77:Swansea","78:St Andrews","79:Scarlett Rd","80:Queensway","82:Rosedale","83:Jones","84:Sheppard West","85:Sheppard East","86:Scarborough","87:Cosburn","88:South Leaside","89:Weston","90:Vaughan","91:Woodbine","92:Woodbine South","93:Parkview Hills","94:Wellesley","95:York Mills","96:Wilson","97:Yonge","98:Willowdale-Senlac","99:Arrow Rd","100:Flemingdon Park","101:Downsview Park","102:Markham Rd","103:Mount Pleasant North","104:Faywood","105:Dufferin North","106:Sentinel","107:Alness-Chesswood","108:Driftwood","109:Ranee","110:Islington South","111:East Mall","112:West Mall","113:Danforth","114:Queens Quay East","115:Silver Hills","116:Morningside","117:Birchmount South","118:Thistle Down","119:Torbarrie","120:Calvington","121:Esplanade-River","122:Graydon Hall","123:Sherway","124:Sunnybrook","125:Drewry","126:Christie","127:Davenport","129:McCowan North","130:Middlefield","131:Nugget","132:Milner","133:Neilson","134:Progress","135:Gerrard","149:Etobicoke-Bloor","154:Curran Hall","160:Bathurst North","161:Rogers Rd","162:Lawrence-Donway","164:Castlefield","165:Weston Rd North","166:Toryork","167:Pharmacy North","168:Symington","169:Huntingwood","171:Mt Dennis","176:Mimico GO","189:Stockyards","191:Underhill",
+            "300:Bloor-Danforth Night","302:Kingston Rd-McCowan Night","307:Bathurst Night","310:Spadina Night","312:St Clair-Junction Night","315:Evans-Browns Line Night","320:Yonge Night","322:Coxwell Night","324:Victoria Park Night","325:Don Mills Night","329:Dufferin Night","332:Eglinton West Night","334:Eglinton East Night","335:Jane Night","336:Finch West Night","337:Islington Night","339:Finch East Night","340:Junction Night","341:Keele Night","343:Kennedy Night","352:Lawrence West Night","353:Steeles East Night","354:Lawrence East Night","363:Ossington Night","365:Parliament Night","384:Sheppard West Night","385:Sheppard East Night","386:Scarborough Night","395:York Mills Night","396:Wilson Night",
+            "400:Lawrence Manor","402:Parkdale","403:South Don Mills","404:East York","405:Etobicoke","406:Scarborough-Guildwood",
+            "501:Queen","503:Kingston Rd","504:King","505:Dundas","506:Carlton","509:Harbourfront","510:Spadina","511:Bathurst","512:St Clair",
+            "900:Airport Express","902:Markham Rd Express","903:Kennedy-Scarborough Express","904:Sheppard-Kennedy Express","905:Eglinton East Express","924:Victoria Park Express","925:Don Mills Express","927:Highway 27 Express","929:Dufferin Express","935:Jane Express","937:Islington Express","938:Highland Creek Express","939:Finch Express","941:Keele Express","943:Kennedy Express","944:Kipling South Express","945:Kipling Express","952:Lawrence West Express","953:Steeles East Express","954:Lawrence East Express","960:Steeles West Express","968:Warden Express","984:Sheppard West Express","985:Sheppard East Express","986:Scarborough Express","989:Weston Express","995:York Mills Express","996:Wilson Express"
+        ];
+        
+        function decompressRoutes(compressed) {
+            return compressed.map(str => {
+                const parts = str.split(':');
+                return { tag: parts[0], title: parts[1] };
+            });
+        }
+        
+        const CUSTOM_ROUTES = decompressRoutes(COMPRESSED_ROUTES);
+
+        let state = {
+            currentRouteConfig: null,
+            currentRouteTag: null,
+            directionGroups: {},
+            currentStopList: [], 
+            currentStopId: null,
+            currentStopTitle: null,
+            refreshInterval: null,
+            favorites: JSON.parse(localStorage.getItem('ttc_favorites') || '[]'),
+            lastPredictions: null,
+            sortBy: 'time',
+            alerts: []
+        };
+
+        // Elements
+        let els = {};
+
+        function haptic() { if (navigator.vibrate) navigator.vibrate(5); }
+        function ensureArray(data) { return Array.isArray(data) ? data : (data ? [data] : []); }
+
+        function toggleDarkMode() {
+            haptic();
+            const isDark = document.documentElement.classList.toggle('dark');
+            localStorage.setItem('ttc_dark_mode', isDark);
+            if(els.themeIcon) els.themeIcon.className = isDark ? 'fas fa-sun text-yellow-400' : 'fas fa-moon text-sm';
+            if(els.themeLabel) els.themeLabel.textContent = isDark ? 'Dark' : 'Light';
+        }
+
+        function toggleAlerts() {
+            haptic();
+            if (!els.alertSheet) return;
+            const isOpen = els.alertSheet.classList.contains('translate-y-0');
+            if (isOpen) {
+                els.alertSheet.classList.remove('translate-y-0');
+                els.alertSheet.classList.add('translate-y-full');
+                els.alertBackdrop.classList.add('hidden');
+                els.alertBackdrop.classList.remove('opacity-100');
+            } else {
+                if(state.alerts.length === 0 && !state.currentRouteTag) {
+                    els.alertContent.innerHTML = '<div class="text-center text-gray-400 py-8"><i class="fas fa-info-circle text-4xl mb-3 text-gray-300"></i><p>Select a route to see specific alerts,<br>or check system-wide below.</p></div>';
+                }
+                els.alertSheet.classList.remove('translate-y-full');
+                els.alertSheet.classList.add('translate-y-0');
+                els.alertBackdrop.classList.remove('hidden');
+                setTimeout(() => els.alertBackdrop.classList.add('opacity-100'), 10);
+            }
+        }
+
+        async function fetchWithFallback(url, validator = null) {
+            let lastError = null;
+            for (let i = 0; i < PROXIES.length; i++) {
+                const proxyBase = PROXIES[i];
+                try {
+                    if (i > 0 && els.loadingMsg) els.loadingMsg.textContent = `Trying Server ${i+1}...`;
+                    const proxyUrl = proxyBase + encodeURIComponent(url);
+                    const controller = new AbortController();
+                    const timeoutId = setTimeout(() => controller.abort(), 30000); 
+                    const res = await fetch(proxyUrl, { signal: controller.signal, cache: 'no-store' });
+                    clearTimeout(timeoutId);
+                    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                    const text = await res.text();
+                    let json;
+                    try { json = JSON.parse(text); } catch (e) { throw new Error("Invalid JSON"); }
+                    if (validator && !validator(json)) throw new Error("Data validation failed");
+                    return json;
+                } catch (e) { lastError = e; }
+            }
+            throw new Error(lastError ? lastError.message : 'Connection failed.');
+        }
+
+        const Cache = {
+            get: (key) => {
+                try {
+                    const item = localStorage.getItem(key);
+                    if (!item) return null;
+                    const record = JSON.parse(item);
+                    if (Date.now() - record.ts > 86400000) { localStorage.removeItem(key); return null; }
+                    return record.data;
+                } catch (e) { return null; }
+            },
+            set: (key, data) => {
+                try {
+                    const simplified = { route: { direction: data.route.direction, stop: data.route.stop } };
+                    localStorage.setItem(key, JSON.stringify({ ts: Date.now(), data: simplified }));
+                } catch (e) { }
+            }
+        };
+
+        // --- SAFE INITIALIZATION ---
+        document.addEventListener('DOMContentLoaded', () => {
+            // Init elements safely
+            els = {
+                routeFilter: document.getElementById('routeFilter'),
+                routeList: document.getElementById('routeList'),
+                clearRouteBtn: document.getElementById('clearRouteBtn'),
+                direction: document.getElementById('directionSelect'),
+                directionContainer: document.getElementById('directionContainer'),
+                stopList: document.getElementById('stopList'), 
+                stopContainer: document.getElementById('stopContainer'),
+                stopFilter: document.getElementById('stopFilter'),
+                clearStopBtn: document.getElementById('clearStopBtn'),
+                selectionCard: document.getElementById('selectionCard'),
+                results: document.getElementById('resultsList'),
+                empty: document.getElementById('emptyState'),
+                loadingText: document.getElementById('loadingText'),
+                loadingMsg: document.getElementById('loadingMessage'),
+                error: document.getElementById('errorState'),
+                errMsg: document.getElementById('errorMessage'),
+                status: document.getElementById('statusIndicator'),
+                favContainer: document.getElementById('favoritesContainer'),
+                favList: document.getElementById('favoritesList'),
+                stopHeader: document.getElementById('stopHeader'),
+                lblStopTitle: document.getElementById('currentStopTitle'),
+                lblStopId: document.getElementById('currentStopId'),
+                btnFav: document.getElementById('favButton'),
+                timerBar: document.getElementById('timerBar'),
+                refreshIcon: document.getElementById('refreshIcon'),
+                mapLink: document.getElementById('mapLink'),
+                btnSortTime: document.getElementById('sortTime'),
+                btnSortRoute: document.getElementById('sortRoute'),
+                themeIcon: document.getElementById('themeIcon'),
+                themeLabel: document.getElementById('themeLabel'),
+                alertBackdrop: document.getElementById('alertBackdrop'),
+                alertSheet: document.getElementById('alertSheet'),
+                alertContent: document.getElementById('alertContent'),
+                alertBadge: document.getElementById('alertBadge'),
+                bellIcon: document.getElementById('bellIcon'),
+                alertText: document.getElementById('alertText'),
+                alertsContainer: document.getElementById('alertsContainer'),
+                routeContainer: document.getElementById('routeContainer')
+            };
+
+            // Setup Theme
+            const isDark = localStorage.getItem('ttc_dark_mode') === 'true';
+            document.documentElement.classList.toggle('dark', isDark);
+            if(els.themeIcon) els.themeIcon.className = isDark ? 'fas fa-sun text-yellow-400' : 'fas fa-moon text-sm';
+            if(els.themeLabel) els.themeLabel.textContent = isDark ? 'Dark' : 'Light';
+            
+            renderFavorites();
+
+            // GLOBAL CLICK HANDLER (Click Outside Logic)
+            document.addEventListener('click', (e) => {
+                // Close Route List
+                if (els.routeContainer && !els.routeContainer.contains(e.target)) {
+                     els.routeList?.classList.add('hidden');
+                }
+                // Close Stop List
+                if (els.stopContainer && !els.stopContainer.contains(e.target)) {
+                     els.stopList?.classList.add('hidden');
+                }
+            });
+            
+            // Setup Event Listeners with Checks
+            if(els.routeFilter) els.routeFilter.addEventListener('focus', () => {
+                haptic();
+                els.routeList.classList.remove('hidden');
+                if(els.routeFilter.value === '') renderRouteList();
+            });
+
+            if(els.routeFilter) els.routeFilter.addEventListener('input', (e) => {
+                const term = e.target.value.toLowerCase();
+                if (term.length > 0) els.clearRouteBtn.classList.remove('hidden');
+                else els.clearRouteBtn.classList.add('hidden');
+                renderRouteList(term);
+            });
+
+            if(els.stopFilter) els.stopFilter.addEventListener('focus', () => {
+                haptic();
+                els.stopList.classList.remove('hidden');
+                if(els.stopFilter.value === '') renderStopList();
+            });
+
+            if(els.stopFilter) els.stopFilter.addEventListener('input', (e) => {
+                const term = e.target.value.toLowerCase();
+                if (term.length > 0) els.clearStopBtn.classList.remove('hidden');
+                else els.clearStopBtn.classList.add('hidden');
+                renderStopList(term);
+            });
+
+            if(els.direction) els.direction.addEventListener('change', (e) => {
+                haptic();
+                const groupKey = e.target.value;
+                if(els.stopContainer) els.stopContainer.classList.add('hidden');
+                if(els.stopFilter) els.stopFilter.value = ''; 
+                if(els.stopList) els.stopList.classList.add('hidden'); 
+                
+                if (!groupKey || !state.directionGroups[groupKey]) return;
+
+                const directionsInGroup = state.directionGroups[groupKey];
+                const allRouteStops = ensureArray(state.currentRouteConfig.stop);
+                const stopInfoMap = new Map(allRouteStops.map(s => [s.tag, s]));
+                const uniqueStops = new Map();
+
+                directionsInGroup.forEach(dir => {
+                    const stops = ensureArray(dir.stop);
+                    stops.forEach(s => {
+                        const fullStop = stopInfoMap.get(s.tag);
+                        if (fullStop) uniqueStops.set(s.tag, fullStop);
+                    });
+                });
+
+                state.currentStopList = Array.from(uniqueStops.values()).sort((a, b) => a.title.localeCompare(b.title));
+                renderStopList();
+                if(els.stopContainer) els.stopContainer.classList.remove('hidden');
+            });
+        });
+
+        window.clearRouteSearch = function() {
+            haptic();
+            if(els.routeFilter) {
+                els.routeFilter.value = '';
+                els.routeFilter.focus();
+            }
+            if(els.clearRouteBtn) els.clearRouteBtn.classList.add('hidden');
+            renderRouteList();
+        };
+
+        function renderRouteList(filterText = "") {
+            if(!els.routeList) return;
+            els.routeList.innerHTML = "";
+            const filtered = CUSTOM_ROUTES.filter(r => 
+                r.title.toLowerCase().includes(filterText) || r.tag.includes(filterText)
+            );
+
+            if (filtered.length === 0) {
+                els.routeList.innerHTML = `<div class="p-4 text-sm text-gray-400 text-center italic">No routes found</div>`;
+                return;
+            }
+
+            filtered.forEach(r => {
+                const btn = document.createElement('button');
+                btn.className = "w-full text-left px-4 py-3.5 text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors border-b border-gray-50 dark:border-gray-700 last:border-0 flex justify-between items-center group active:bg-gray-100 dark:active:bg-gray-600";
+                
+                const isStreetcar = r.tag.startsWith('5') && r.tag.length === 3;
+                const iconClass = isStreetcar ? 'fa-train-tram' : 'fa-bus';
+                
+                let badgeClass = 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300';
+                const tagNum = parseInt(r.tag);
+                if (tagNum >= 900) badgeClass = 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300';
+                else if (tagNum >= 300 && tagNum < 400) badgeClass = 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300';
+
+                btn.innerHTML = `
+                    <span class="flex items-center">
+                        <i class="fas ${iconClass} w-5 text-center text-gray-400 dark:text-gray-500 mr-2"></i>
+                        <span class="${badgeClass} font-bold px-2 py-0.5 rounded text-xs mr-2 min-w-[2.5rem] text-center">${r.tag}</span>
+                        ${r.title}
+                    </span>
+                    <i class="fas fa-chevron-right text-xs text-gray-300 group-hover:text-red-500"></i>
+                `;
+                btn.onclick = () => {
+                    haptic();
+                    selectRoute(r.tag, r.title);
+                };
+                els.routeList.appendChild(btn);
+            });
+        }
+
+        function selectRoute(tag, title) {
+            state.currentRouteTag = tag;
+            if(els.routeFilter) els.routeFilter.value = `${tag} - ${title}`;
+            if(els.clearRouteBtn) els.clearRouteBtn.classList.add('hidden');
+            if(els.routeList) els.routeList.classList.add('hidden');
+            if(els.routeFilter) els.routeFilter.blur();
+            handleRouteSelection(tag);
+        }
+
+        window.clearStopSearch = function() {
+            haptic();
+            if(els.stopFilter) {
+                els.stopFilter.value = '';
+                els.stopFilter.focus();
+            }
+            if(els.clearStopBtn) els.clearStopBtn.classList.add('hidden');
+            renderStopList();
+        };
+
+        function renderStopList(filterText = "") {
+            if(!els.stopList) return;
+            els.stopList.innerHTML = "";
+            const filtered = state.currentStopList.filter(s => 
+                s.title.toLowerCase().includes(filterText)
+            );
+
+            if (filtered.length === 0) {
+                els.stopList.innerHTML = `<div class="p-4 text-sm text-gray-400 text-center italic">No stops found</div>`;
+                return;
+            }
+
+            filtered.forEach(s => {
+                const btn = document.createElement('button');
+                btn.className = "w-full text-left px-4 py-3.5 text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors border-b border-gray-50 dark:border-gray-700 last:border-0 flex justify-between items-center group active:bg-gray-100 dark:active:bg-gray-600";
+                btn.innerHTML = `<span>${s.title}</span><i class="fas fa-chevron-right text-xs text-gray-300 group-hover:text-red-500"></i>`;
+                btn.onclick = () => {
+                    haptic();
+                    // Pass both StopID (public) and Tag (internal)
+                    selectStop(s.stopId, s.tag, s.title);
+                };
+                els.stopList.appendChild(btn);
+            });
+        }
+
+        function selectStop(stopId, stopTag, stopTitle) {
+            state.currentStopId = stopId; 
+            state.currentStopTitle = stopTitle;
+            if(els.stopFilter) els.stopFilter.value = '';
+            if(els.clearStopBtn) els.clearStopBtn.classList.add('hidden');
+            if(els.stopList) els.stopList.classList.add('hidden');
+            if(els.stopFilter) els.stopFilter.blur();
+            
+            updateStopHeader(stopId, stopTitle);
+            startPredictionLoop(stopId, stopTag);
+        }
+
+        // CORE
+        async function handleRouteSelection(routeTag) {
+            resetUI();
+            state.directionGroups = {}; 
+            const cached = Cache.get(`ttc_config_${routeTag}`);
+            if (cached) {
+                processRouteConfig(cached);
+            } else {
+                showLoading(true, "Loading Route...");
+                try {
+                    const data = await fetchWithFallback(
+                        `${BASE_API}?command=routeConfig&a=${AGENCY}&r=${routeTag}&terse=true`,
+                        (json) => json && json.route 
+                    );
+                    Cache.set(`ttc_config_${routeTag}`, data);
+                    processRouteConfig(data);
+                    checkAlerts(routeTag);
+                } catch (e) {
+                    showLoading(false);
+                    showError(`Unable to load route. (${e.message})`);
+                }
+            }
+        }
+
+        async function checkAlerts(routeTag) {
+            state.alerts = [];
+            if(els.alertBadge) els.alertBadge.classList.add('hidden');
+            if(els.bellIcon) els.bellIcon.classList.remove('alert-active');
+            if(els.alertContent) els.alertContent.innerHTML = '<div class="text-center text-gray-400 py-8"><i class="fas fa-check-circle text-4xl mb-3 text-green-400 opacity-50"></i><p>No active alerts for this route.</p></div>';
+            
+            try {
+                const data = await fetchWithFallback(`${BASE_API}?command=messages&a=${AGENCY}&r=${routeTag}`, () => true);
+                const msgs = ensureArray(data.messages);
+                
+                if (msgs.length > 0) {
+                    state.alerts = msgs;
+                    if(els.alertBadge) els.alertBadge.classList.remove('hidden');
+                    if(els.bellIcon) els.bellIcon.classList.add('alert-active');
+                    if(els.alertContent) {
+                        els.alertContent.innerHTML = '';
+                        msgs.forEach(msg => {
+                            const div = document.createElement('div');
+                            div.className = "mb-4 pb-4 border-b border-gray-100 dark:border-gray-700 last:border-0";
+                            const cleanText = msg.text.replace(/<\/?[^>]+(>|$)/g, "");
+                            div.innerHTML = `<p class="text-sm text-gray-800 dark:text-gray-200 leading-relaxed">${cleanText}</p>`;
+                            els.alertContent.appendChild(div);
+                        });
+                    }
+                }
+            } catch(e) {}
+        }
+
+        function processRouteConfig(data) {
+            state.currentRouteConfig = data.route;
+            const directions = ensureArray(state.currentRouteConfig.direction);
+            if (directions.length === 0 && state.currentRouteConfig.stop) {
+                 state.currentRouteConfig.direction = [{ tag: "all", title: "Loop / All Stops", stop: state.currentRouteConfig.stop }];
+            }
+            const groups = {};
+            ensureArray(state.currentRouteConfig.direction).forEach(d => {
+                let key = "Other";
+                const title = d.title || d.name || "";
+                const combined = (title + " " + (d.name || "")).toLowerCase(); 
+
+                if (combined.includes("north")) key = "North";
+                else if (combined.includes("south")) key = "South";
+                else if (combined.includes("east")) key = "East";
+                else if (combined.includes("west")) key = "West";
+                else key = title;
+
+                if (!groups[key]) groups[key] = [];
+                groups[key].push(d);
+            });
+            state.directionGroups = groups;
+            if(els.direction) {
+                els.direction.innerHTML = '<option value="">Select Direction</option>';
+                Object.keys(groups).sort().forEach(key => {
+                    const opt = document.createElement('option');
+                    opt.value = key;
+                    opt.textContent = key;
+                    els.direction.appendChild(opt);
+                });
+            }
+            if(els.directionContainer) els.directionContainer.classList.remove('hidden');
+            showLoading(false);
+        }
+
+        function updateStopHeader(stopId, title) {
+            if(els.lblStopTitle) els.lblStopTitle.textContent = title;
+            if(els.lblStopId) els.lblStopId.textContent = `#${stopId || '---'}`;
+            
+            // --- MODIFIED: Use Title for Google Maps Search ---
+            if(els.mapLink) {
+                const encodedTitle = encodeURIComponent(title);
+                els.mapLink.href = `https://www.google.com/maps/search/?api=1&query=${encodedTitle}+TTC+Toronto`;
+            }
+            // --- END MODIFIED MAP LINK LOGIC ---
+            
+            const idToCheck = stopId || state.currentStopId;
+            if(els.btnFav) {
+                if (isFavorite(idToCheck)) {
+                    els.btnFav.classList.add('text-red-500');
+                    els.btnFav.classList.remove('text-gray-300');
+                    els.btnFav.classList.remove('dark:text-gray-500');
+                } else {
+                    els.btnFav.classList.remove('text-red-500');
+                    els.btnFav.classList.add('text-gray-300');
+                    els.btnFav.classList.add('dark:text-gray-500');
+                }
+            }
+            
+            if(els.stopHeader) els.stopHeader.classList.remove('hidden');
+            if(els.empty) els.empty.classList.add('hidden');
+        }
+
+        function startPredictionLoop(stopId, stopTag) {
+            if (state.refreshInterval) clearInterval(state.refreshInterval);
+            fetchPredictions(stopId, stopTag);
+            state.refreshInterval = setInterval(() => fetchPredictions(stopId, stopTag), 30000);
+            if(els.timerBar) {
+                els.timerBar.classList.remove('timer-bar');
+                void els.timerBar.offsetWidth; 
+                els.timerBar.classList.add('timer-bar');
+            }
+        }
+
+        function manualRefresh() {
+            haptic();
+            if(els.refreshIcon) {
+                els.refreshIcon.classList.add('fa-spin');
+                setTimeout(() => els.refreshIcon.classList.remove('fa-spin'), 1000);
+            }
+            if (state.currentStopId) {
+                if(els.timerBar) {
+                    els.timerBar.classList.remove('timer-bar');
+                    void els.timerBar.offsetWidth; 
+                    els.timerBar.classList.add('timer-bar');
+                }
+                fetchPredictions(state.currentStopId); 
+            }
+        }
+
+        async function fetchPredictions(stopId, stopTag) {
+            if(els.status) els.status.style.opacity = '1';
+            try {
+                let url;
+                // STRATEGY: Try Public ID first, then fallback to Internal Tag if needed.
+                if (stopId) {
+                    url = `${BASE_API}?command=predictions&a=${AGENCY}&stopId=${stopId}`;
+                } else if (stopTag && state.currentRouteTag) {
+                     url = `${BASE_API}?command=predictions&a=${AGENCY}&r=${state.currentRouteTag}&s=${stopTag}`;
+                } else {
+                    throw new Error("Invalid stop data");
+                }
+
+                const data = await fetchWithFallback(
+                    url,
+                    (json) => json && (json.predictions || json.Error)
+                );
+                
+                state.lastPredictions = data;
+                renderResults(data);
+                if(els.status) setTimeout(() => els.status.style.opacity = '0', 2000);
+            } catch (e) {
+                // If first attempt failed and we have the backup tag, try that
+                if (stopId && stopTag && state.currentRouteTag) {
+                    try {
+                        const url2 = `${BASE_API}?command=predictions&a=${AGENCY}&r=${state.currentRouteTag}&s=${stopTag}`;
+                        const data2 = await fetchWithFallback(url2, (json) => json);
+                        state.lastPredictions = data2;
+                        renderResults(data2);
+                        return;
+                    } catch(e2) {}
+                }
+                showError("Connection lost. Tap to retry.");
+            }
+        }
+
+        function renderResults(data) {
+            if(els.results) els.results.innerHTML = '';
+            if(els.error) els.error.classList.add('hidden');
+
+            if (!data.predictions) {
+                if(els.results) els.results.innerHTML = `<div class="p-8 text-center text-gray-400 bg-white dark:bg-gray-800 rounded-xl shadow-sm"><i class="fas fa-bed text-4xl text-gray-200 dark:text-gray-600 mb-2"></i><p class="text-gray-400 font-medium">No predictions available right now.</p></div>`;
+                return;
+            }
+
+            const groups = ensureArray(data.predictions);
+            let flatList = [];
+
+            groups.forEach(group => {
+                const directions = ensureArray(group.direction);
+                directions.forEach(d => {
+                    const preds = ensureArray(d.prediction);
+                    preds.forEach(p => {
+                        let mins = -1;
+                        if (p.minutes !== undefined) mins = parseInt(p.minutes, 10);
+                        if (isNaN(mins)) mins = 0;
+
+                        flatList.push({
+                            ...p,
+                            routeTag: group.routeTag,
+                            destTitle: d.title,
+                            minutes: mins,
+                            isScheduled: p.isScheduleBased === 'true'
+                        });
+                    });
+                });
+            });
+
+            if (state.sortBy === 'time') {
+                flatList.sort((a, b) => a.minutes - b.minutes);
+            } else {
+                flatList.sort((a, b) => {
+                    const rA = isNaN(a.routeTag) ? a.routeTag : parseInt(a.routeTag);
+                    const rB = isNaN(b.routeTag) ? b.routeTag : parseInt(b.routeTag);
+                    if (rA < rB) return -1;
+                    if (rA > rB) return 1;
+                    return a.minutes - b.minutes;
+                });
+            }
+
+            if (flatList.length === 0) {
+                 if(els.results) els.results.innerHTML = `<div class="p-8 text-center bg-white dark:bg-gray-800 rounded-xl shadow-sm"><i class="fas fa-bed text-4xl text-gray-200 dark:text-gray-600 mb-2"></i><p class="text-gray-400 font-medium">No buses coming soon.</p></div>`;
+                 return;
+            }
+
+            let delay = 0;
+            flatList.forEach(p => {
+                const card = createPredictionCard(p.routeTag, p.destTitle, p);
+                card.style.animationDelay = `${delay}ms`;
+                if(els.results) els.results.appendChild(card);
+                delay += 50;
+            });
+        }
+
+        function createPredictionCard(routeTag, destTitle, p) {
+            const mins = p.minutes;
+            const isScheduled = p.isScheduled;
+            
+            let timeDisplay = `${mins} min`;
+            if (mins === 0) timeDisplay = "Due";
+
+            let timeColor = "text-green-600 dark:text-green-400 bg-green-50 dark:bg-green-900/30 border-green-100 dark:border-green-800";
+            let badgeText = "LIVE";
+            let badgeIcon = '<i class="fas fa-wifi mr-1 text-[8px]"></i>';
+            
+            if (isScheduled) {
+                timeColor = "text-gray-500 dark:text-gray-400 bg-gray-100 dark:bg-gray-700 border-gray-200 dark:border-gray-600";
+                badgeText = "SCHED";
+                badgeIcon = '<i class="fas fa-clock mr-1 text-[8px]"></i>';
+            } else if (mins < 2) { 
+                timeColor = "text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/30 border-red-100 dark:border-red-800 animate-pulse";
+                badgeText = "DUE";
+                badgeIcon = '<i class="fas fa-running mr-1 text-[8px]"></i>';
+            } else if (mins > 15) {
+                timeColor = "text-gray-600 dark:text-gray-400 bg-gray-50 dark:bg-gray-700 border-gray-100 dark:border-gray-600";
+                badgeText = "ON TIME";
+                badgeIcon = '<i class="fas fa-check mr-1 text-[8px]"></i>';
+            }
+
+            let routeBadgeClass = 'bg-red-600 text-white'; 
+            const tagNum = parseInt(routeTag);
+            if (tagNum >= 900) routeBadgeClass = 'bg-green-600 text-white';
+            else if (tagNum >= 300 && tagNum < 400) routeBadgeClass = 'bg-blue-600 text-white';
+
+            const div = document.createElement('div');
+            div.className = "bg-white dark:bg-gray-800 p-4 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 flex justify-between items-center pop-in";
+            div.innerHTML = `
+                <div class="flex-grow min-w-0 pr-4">
+                    <div class="flex items-start gap-2 mb-1">
+                        <span class="${routeBadgeClass} text-[10px] font-bold px-1.5 py-0.5 rounded flex-shrink-0">${routeTag}</span>
+                        <h3 class="text-sm font-bold text-gray-800 dark:text-white leading-tight">${destTitle}</h3>
+                    </div>
+                    <p class="text-xs text-gray-400 font-medium"><i class="fas fa-bus-alt mr-1"></i>Vehicle #${p.vehicle}</p>
+                </div>
+                <div class="flex flex-col items-end flex-shrink-0">
+                    <span class="text-2xl font-bold text-gray-800 dark:text-white leading-none">${timeDisplay}</span>
+                    <span class="text-[9px] font-bold px-2 py-0.5 rounded-full border mt-1 ${timeColor} flex items-center">${badgeIcon}${badgeText}</span>
+                </div>
+            `;
+            return div;
+        }
+
+        window.setSort = function(mode) {
+            haptic();
+            state.sortBy = mode;
+            if(!els.btnSortTime) return;
+            
+            if (mode === 'time') {
+                els.btnSortTime.className = "px-3 py-1.5 rounded-md bg-white dark:bg-gray-600 text-gray-800 dark:text-white shadow-sm transition-all";
+                els.btnSortRoute.className = "px-3 py-1.5 rounded-md text-gray-500 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-800 transition-all";
+            } else {
+                els.btnSortTime.className = "px-3 py-1.5 rounded-md text-gray-500 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-800 transition-all";
+                els.btnSortRoute.className = "px-3 py-1.5 rounded-md bg-white dark:bg-gray-600 text-gray-800 dark:text-white shadow-sm transition-all";
+            }
+            if (state.lastPredictions) {
+                renderResults(state.lastPredictions);
+            }
+        }
+
+        function renderFavorites() {
+            if(!els.favContainer) return;
+            if (state.favorites.length === 0) {
+                els.favContainer.classList.add('hidden');
+                return;
+            }
+            els.favContainer.classList.remove('hidden');
+            els.favList.innerHTML = '';
+            state.favorites.forEach(fav => {
+                const chip = document.createElement('button');
+                chip.className = "flex-shrink-0 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 text-xs font-bold px-3 py-2 rounded-lg shadow-sm active:scale-95 transition-transform flex items-center gap-2";
+                chip.innerHTML = `<i class="fas fa-heart text-red-500"></i> ${fav.title}`;
+                chip.onclick = () => loadFavorite(fav);
+                els.favList.appendChild(chip);
+            });
+        }
+
+        function isFavorite(stopId) { return state.favorites.some(f => f.id === stopId); }
+
+        function toggleCurrentFavorite() {
+            haptic();
+            if (!state.currentStopId) return;
+            if (isFavorite(state.currentStopId)) {
+                state.favorites = state.favorites.filter(f => f.id !== state.currentStopId);
+                if(els.btnFav) {
+                    els.btnFav.classList.remove('text-red-500');
+                    els.btnFav.classList.add('text-gray-300');
+                    els.btnFav.classList.add('dark:text-gray-500');
+                }
+            } else {
+                state.favorites.push({ id: state.currentStopId, title: state.currentStopTitle });
+                if(els.btnFav) {
+                    els.btnFav.classList.add('text-red-500');
+                    els.btnFav.classList.remove('text-gray-300');
+                    els.btnFav.classList.add('dark:text-gray-500');
+                    els.btnFav.classList.add('scale-125');
+                    setTimeout(() => els.btnFav.classList.remove('scale-125'), 200);
+                }
+            }
+            localStorage.setItem('ttc_favorites', JSON.stringify(state.favorites));
+            renderFavorites();
+        }
+
+        function loadFavorite(fav) {
+            haptic();
+            state.currentStopId = fav.id;
+            state.currentStopTitle = fav.title;
+            
+            // Look up the route tag associated with this favorite. 
+            // In a real app, the fav object would also store the routeTag, 
+            // but since it doesn't here, we'll just search by stopId
+            updateStopHeader(fav.id, fav.title);
+            startPredictionLoop(fav.id);
+        }
+
+        function showLoading(show, msg) {
+            if(!els.loadingText) return;
+            if (show) {
+                els.loadingText.classList.remove('hidden');
+                els.loadingMsg.textContent = msg || "Loading...";
+                els.empty.classList.add('hidden');
+            } else {
+                els.loadingText.classList.add('hidden');
+            }
+        }
+
+        function showError(msg) {
+            if(!els.errMsg) return;
+            els.errMsg.textContent = msg;
+            els.error.classList.remove('hidden');
+            els.loadingText.classList.add('hidden');
+        }
+
+        function resetUI() {
+            if (els.directionContainer) els.directionContainer.classList.add('hidden');
+            if (els.stopContainer) els.stopContainer.classList.add('hidden');
+            if (els.stopHeader) els.stopHeader.classList.add('hidden');
+            if (els.results) els.results.innerHTML = '';
+            if (els.empty) els.empty.classList.remove('hidden');
+            if (els.error) els.error.classList.add('hidden');
+            clearInterval(state.refreshInterval);
+        }
+
+        function resetApp() {
+            haptic();
+            window.location.reload();
+        }
+    </script>
+</body>
+</html>
